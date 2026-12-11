@@ -24,6 +24,11 @@ class TenantResolverService
 
             $host = $request->getHost();
 
+            // Normalize: strip leading "www." so www.miskoll.com resolves as miskoll.com
+            if (str_starts_with($host, 'www.')) {
+                $host = substr($host, 4);
+            }
+
             // 1) Domain first (yourapp.com)
             $tenant = $useTenant::where('domain', $host)->first();
 
@@ -33,6 +38,15 @@ class TenantResolverService
             }
 
             // 2) Subdomain (acme.yourapp.com)
+            // $root = config('slimertenancy.root.domain');
+            // if (!$tenant && str_ends_with($host, '.' . $root)) {
+            //     $parts = explode('.', $host);
+            //     $sub = $parts[0] ?? null;
+            //     if ($sub && $sub !== 'www' && $sub !== $root) {
+            //         // ...existing subdomain lookup
+            //     }
+            // }
+
             $parts = explode('.', $host);
             $sub = $parts[0] ?? null;
             if ($sub && $sub !== 'www' && $sub !== config('slimertenancy.root.domain')) {
@@ -43,13 +57,6 @@ class TenantResolverService
                     $this->switchConnection($tenant);
                     return $this->resolvedTenant = $tenant;
                 }
-            }
-
-            // dd($host, $tenant);
-            // if ($tenant) return $tenant;
-            if($tenant){
-                $this->switchConnection($tenant);
-                return $this->resolvedTenant = $tenant;
             }
 
             // 3) Path prefix (/t/{slug})
